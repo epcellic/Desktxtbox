@@ -7,12 +7,16 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.textwidget.maker.data.WidgetConfig
 import com.textwidget.maker.data.WidgetRepository
 import com.textwidget.maker.ui.WidgetMakerScreen
+import com.textwidget.maker.ui.i18n.AppLanguage
+import com.textwidget.maker.ui.i18n.LocalAppStrings
+import com.textwidget.maker.ui.i18n.stringsFor
 import com.textwidget.maker.ui.theme.TextWidgetMakerTheme
 import com.textwidget.maker.widget.WidgetRenderer
 
@@ -24,68 +28,82 @@ class MainActivity : ComponentActivity() {
     private var bindingCounts by mutableStateOf<Map<String, Int>>(emptyMap())
     private var editingConfig by mutableStateOf<WidgetConfig?>(null)
     private var configureAppWidgetId by mutableStateOf(AppWidgetManager.INVALID_APPWIDGET_ID)
+    private var currentLanguage by mutableStateOf(AppLanguage.ZH_HANS)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         repository = WidgetRepository(this)
+        currentLanguage = AppLanguage.loadSaved(this)
         refreshState()
         handleIncomingIntent(intent)
 
         setContent {
-            TextWidgetMakerTheme {
-                WidgetMakerScreen(
-                    configs = configs,
-                    bindingCounts = bindingCounts,
-                    editingConfig = editingConfig,
-                    isConfigureMode = configureAppWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID,
-                    onCreateNew = {
-                        val nextIndex = configs.size + 1
-                        editingConfig = WidgetConfig(name = "文字组件 $nextIndex")
-                    },
-                    onOpenEditor = { config ->
-                        editingConfig = config
-                    },
-                    onCloseEditor = {
-                        editingConfig = null
-                    },
-                    onSaveConfig = { updated, shouldPin ->
-                        val normalized = updated.copy(
-                            name = updated.name.trim().ifBlank { "未命名组件" }
-                        )
-                        repository.saveConfig(normalized)
-
-                        if (configureAppWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                            completeWidgetConfigure(normalized)
-                            return@WidgetMakerScreen
-                        }
-
-                        WidgetRenderer.updateAllInstancesForConfig(this, normalized.id)
-                        refreshState()
-
-                        if (shouldPin) {
-                            pinConfigToDesktop(normalized)
-                            editingConfig = normalized
-                        } else {
-                            Toast.makeText(this, "已保存并同步到桌面", Toast.LENGTH_SHORT).show()
+            val activeStrings = stringsFor(currentLanguage)
+            CompositionLocalProvider(LocalAppStrings provides activeStrings) {
+                TextWidgetMakerTheme {
+                    WidgetMakerScreen(
+                        configs = configs,
+                        bindingCounts = bindingCounts,
+                        editingConfig = editingConfig,
+                        isConfigureMode = configureAppWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID,
+                        currentLanguage = currentLanguage,
+                        onSelectLanguage = { selected ->
+                            currentLanguage = selected
+                            AppLanguage.save(this, selected)
+                        },
+                        onCreateNew = {
+                            val nextIndex = configs.size + 1
+                            editingConfig = WidgetConfig(
+                                name = "${activeStrings.defaultWidgetPrefix} $nextIndex",
+                                text = activeStrings.defaultSampleText,
+                                fontLabel = activeStrings.systemDefaultFont
+                            )
+                        },
+                        onOpenEditor = { config ->
+                            editingConfig = config
+                        },
+                        onCloseEditor = {
                             editingConfig = null
+                        },
+                        onSaveConfig = { updated, shouldPin ->
+                            val normalized = updated.copy(
+                                name = updated.name.trim().ifBlank { activeStrings.unnamedWidget }
+                            )
+                            repository.saveConfig(normalized)
+
+                            if (configureAppWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                                completeWidgetConfigure(normalized)
+                                return@WidgetMakerScreen
+                            }
+
+                            WidgetRenderer.updateAllInstancesForConfig(this, normalized.id)
+                            refreshState()
+
+                            if (shouldPin) {
+                                pinConfigToDesktop(normalized)
+                                editingConfig = normalized
+                            } else {
+                                Toast.makeText(this, activeStrings.savedSyncedToast, Toast.LENGTH_SHORT).show()
+                                editingConfig = null
+                            }
+                        },
+                        onDeleteConfig = { target ->
+                            repository.deleteConfig(target.id)
+                            refreshState()
+                            Toast.makeText(this, activeStrings.deletedToast(target.name), Toast.LENGTH_SHORT).show()
+                        },
+                        onPinToDesktop = { target ->
+                            pinConfigToDesktop(target)
+                        },
+                        onImportFont = { uri ->
+                            repository.importCustomFont(uri)
+                        },
+                        onSelectForConfigure = { selected ->
+                            completeWidgetConfigure(selected)
                         }
-                    },
-                    onDeleteConfig = { target ->
-                        repository.deleteConfig(target.id)
-                        refreshState()
-                        Toast.makeText(this, "已删除「${target.name}」", Toast.LENGTH_SHORT).show()
-                    },
-                    onPinToDesktop = { target ->
-                        pinConfigToDesktop(target)
-                    },
-                    onImportFont = { uri ->
-                        repository.importCustomFont(uri)
-                    },
-                    onSelectForConfigure = { selected ->
-                        completeWidgetConfigure(selected)
-                    }
-                )
+                    )
+                }
             }
         }
     }
@@ -111,6 +129,7 @@ class MainActivity : ComponentActivity() {
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
         val action = intent.action
+        val strings = stringsFor(currentLanguage)
 
         if (action == AppWidgetManager.ACTION_APPWIDGET_CONFIGURE) {
             val appWidgetId = intent.getIntExtra(
@@ -121,13 +140,16 @@ class MainActivity : ComponentActivity() {
                 configureAppWidgetId = appWidgetId
                 setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
 
-                // If reconfiguring an already-bound widget, jump directly to its editor
                 val boundConfigId = repository.getConfigIdForAppWidget(appWidgetId)
                 val boundConfig = boundConfigId?.let { repository.getConfig(it) }
                 if (boundConfig != null) {
                     editingConfig = boundConfig
                 } else if (configs.isEmpty()) {
-                    editingConfig = WidgetConfig(name = "文字组件 1")
+                    editingConfig = WidgetConfig(
+                        name = "${strings.defaultWidgetPrefix} 1",
+                        text = strings.defaultSampleText,
+                        fontLabel = strings.systemDefaultFont
+                    )
                 }
             }
             return
@@ -148,9 +170,12 @@ class MainActivity : ComponentActivity() {
             if (target != null) {
                 editingConfig = target
             } else if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                // Widget existed on desktop but config was deleted -> let user create & rebind seamlessly
                 configureAppWidgetId = appWidgetId
-                editingConfig = WidgetConfig(name = "文字组件 ${configs.size + 1}")
+                editingConfig = WidgetConfig(
+                    name = "${strings.defaultWidgetPrefix} ${configs.size + 1}",
+                    text = strings.defaultSampleText,
+                    fontLabel = strings.systemDefaultFont
+                )
             }
         }
     }
@@ -162,17 +187,18 @@ class MainActivity : ComponentActivity() {
             WidgetRenderer.updateSingleAppWidget(this, appWidgetId)
             val resultIntent = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
             setResult(RESULT_OK, resultIntent)
-            Toast.makeText(this, "已应用到桌面", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, stringsFor(currentLanguage).appliedToDesktopToast, Toast.LENGTH_SHORT).show()
             finish()
         }
     }
 
     private fun pinConfigToDesktop(config: WidgetConfig) {
+        val strings = stringsFor(currentLanguage)
         val requested = WidgetRenderer.requestPinWidgetToHomeScreen(this, config)
         if (requested) {
-            Toast.makeText(this, "请在系统弹窗中确认添加到桌面", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, strings.confirmPinDialogToast, Toast.LENGTH_SHORT).show()
         } else {
-            Toast.makeText(this, "当前桌面不支持自动发送，请在桌面长按添加「Desktxtbox」", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, strings.pinNotSupportedToast, Toast.LENGTH_LONG).show()
         }
     }
 }

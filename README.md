@@ -26,7 +26,7 @@
 
 ## 主要功能
 
-- **单页极简**：进入即组件列表，点击 `+` 新建，点击卡片或桌面组件直达编辑，右上角 `?` 内置翻页引导与权限跳转。
+- **单页极简**：进入即组件列表，点击 `+` 新建，点击卡片或桌面组件直达编辑；右上角 `?` 内置翻页引导与权限跳转，`A` 支持 **简体中文 / 繁體中文 / English / 日本語** 实时切换。
 - **真实字体**：自动扫描本机真实可用系统字体（优先中文），支持导入本地 `.ttf` / `.otf` 字体。
 - **自由定制**：文本、字号（`10–72sp`）、九向居中对齐、粗/斜/下划线/删除线、文字色与自定义取色、底色高亮、背景填充、圆角/直角、透明度、内边距，新建默认全透明无填充。
 - **透明预览**：纯透明棋盘格实时预览，支持图标一键切换明暗透明底。
@@ -45,7 +45,7 @@
 
 ## 主要依赖与包版本
 
-- **应用信息**：`com.textwidget.maker` · `v1.0.0` (`versionCode = 1`)
+- **应用信息**：`com.textwidget.maker` · `v1.1.0` (`versionCode = 2`)
 - `androidx.compose:compose-bom`: `2025.05.00`（含 `material3`、`material-icons-extended`）
 - `androidx.activity:activity-compose`: `1.10.1`
 - `androidx.core:core-ktx`: `1.16.0`
@@ -54,7 +54,7 @@
 
 ## 安装与构建
 
-- **直接安装**：前往 [Releases](https://github.com/epcellic/Desktxtbox/releases) 下载 `Desktxtbox-v1.0.0.apk`。
+- **直接安装**：前往 [Releases](https://github.com/epcellic/Desktxtbox/releases) 下载最新 `.apk` 安装包。
 - **源码构建**：
 
 ```bash

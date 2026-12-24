@@ -39,43 +39,44 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import com.textwidget.maker.ui.i18n.LocalAppStrings
 import kotlin.math.roundToInt
 
 val TextColorPresets = listOf(
-    0xFF1F1F1F.toInt(), // Charcoal
-    0xFFFFFFFF.toInt(), // Pure White
-    0xFF1A73E8.toInt(), // Google Blue
-    0xFFD93025.toInt(), // Google Red
-    0xFF188038.toInt(), // Google Green
-    0xFFE37400.toInt(), // Warm Orange
-    0xFF8430CE.toInt(), // Deep Purple
-    0xFF007B83.toInt(), // Teal
-    0xFF5F6368.toInt(), // Slate Gray
-    0xFFFDD663.toInt()  // Soft Yellow
+    0xFF1F1F1F.toInt(),
+    0xFFFFFFFF.toInt(),
+    0xFF1A73E8.toInt(),
+    0xFFD93025.toInt(),
+    0xFF188038.toInt(),
+    0xFFE37400.toInt(),
+    0xFF8430CE.toInt(),
+    0xFF007B83.toInt(),
+    0xFF5F6368.toInt(),
+    0xFFFDD663.toInt()
 )
 
 val HighlightColorPresets = listOf(
-    0xFFFEEFC3.toInt(), // Soft Marker Yellow
-    0xFFFDD663.toInt(), // Bright Marker Yellow
-    0xFFCEEAD6.toInt(), // Mint Green
-    0xFFD2E3FC.toInt(), // Sky Blue
-    0xFFFAD2CF.toInt(), // Rose Pink
-    0xFFE9D2FD.toInt(), // Lavender
-    0xFFFEE0C2.toInt(), // Peach
-    0xFF202124.toInt()  // Dark Highlight
+    0xFFFEEFC3.toInt(),
+    0xFFFDD663.toInt(),
+    0xFFCEEAD6.toInt(),
+    0xFFD2E3FC.toInt(),
+    0xFFFAD2CF.toInt(),
+    0xFFE9D2FD.toInt(),
+    0xFFFEE0C2.toInt(),
+    0xFF202124.toInt()
 )
 
 val BackgroundColorPresets = listOf(
-    0xFFFFFFFF.toInt(), // White
-    0xFFF1F3F4.toInt(), // Surface Gray
-    0xFFE8F0FE.toInt(), // Soft Google Blue
-    0xFFE6F4EA.toInt(), // Soft Mint
-    0xFFFEF7E0.toInt(), // Soft Cream
-    0xFFFCE8E6.toInt(), // Soft Blush
-    0xFFF3E8FD.toInt(), // Soft Lavender
-    0xFF1A73E8.toInt(), // Google Blue
-    0xFF202124.toInt(), // Dark Surface
-    0xFF000000.toInt()  // Pure Black
+    0xFFFFFFFF.toInt(),
+    0xFFF1F3F4.toInt(),
+    0xFFE8F0FE.toInt(),
+    0xFFE6F4EA.toInt(),
+    0xFFFEF7E0.toInt(),
+    0xFFFCE8E6.toInt(),
+    0xFFF3E8FD.toInt(),
+    0xFF1A73E8.toInt(),
+    0xFF202124.toInt(),
+    0xFF000000.toInt()
 )
 
 @Composable
@@ -83,9 +84,10 @@ fun ColorSwatchRow(
     selectedColor: Int,
     presets: List<Int>,
     allowNone: Boolean,
-    noneLabel: String = "无",
+    noneLabel: String = "",
     onColorSelected: (Int) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var showCustomDialog by remember { mutableStateOf(false) }
     val isCustomActive = selectedColor != 0 && presets.none { (it and 0x00FFFFFF) == (selectedColor and 0x00FFFFFF) }
 
@@ -148,7 +150,6 @@ fun ColorSwatchRow(
             }
         }
 
-        // Custom RGB / Hex Color Picker Trigger
         Box(
             modifier = Modifier
                 .size(38.dp)
@@ -171,7 +172,7 @@ fun ColorSwatchRow(
             }
             Icon(
                 imageVector = Icons.Rounded.Palette,
-                contentDescription = "自定义颜色",
+                contentDescription = strings.customColorCd,
                 tint = iconTint,
                 modifier = Modifier.size(18.dp)
             )
@@ -197,6 +198,7 @@ private fun CustomColorDialog(
     onDismiss: () -> Unit,
     onConfirm: (Int) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var r by remember { mutableFloatStateOf(AndroidColor.red(initialColor).toFloat()) }
     var g by remember { mutableFloatStateOf(AndroidColor.green(initialColor).toFloat()) }
     var b by remember { mutableFloatStateOf(AndroidColor.blue(initialColor).toFloat()) }
@@ -219,7 +221,7 @@ private fun CustomColorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("自定义颜色") },
+        title = { Text(strings.customColorTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
@@ -245,20 +247,20 @@ private fun CustomColorDialog(
                             }
                         }
                     },
-                    label = { Text("十六进制颜色 (Hex)") },
+                    label = { Text(strings.hexColorLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                ColorChannelSlider("红 (R)", r, Color(0xFFD93025)) {
+                ColorChannelSlider(strings.channelRed, r, Color(0xFFD93025)) {
                     r = it
                     syncHex()
                 }
-                ColorChannelSlider("绿 (G)", g, Color(0xFF188038)) {
+                ColorChannelSlider(strings.channelGreen, g, Color(0xFF188038)) {
                     g = it
                     syncHex()
                 }
-                ColorChannelSlider("蓝 (B)", b, Color(0xFF1A73E8)) {
+                ColorChannelSlider(strings.channelBlue, b, Color(0xFF1A73E8)) {
                     b = it
                     syncHex()
                 }
@@ -266,12 +268,12 @@ private fun CustomColorDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(currentColorInt) }) {
-                Text("确定")
+                Text(strings.confirm)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消")
+                Text(strings.cancel)
             }
         }
     )

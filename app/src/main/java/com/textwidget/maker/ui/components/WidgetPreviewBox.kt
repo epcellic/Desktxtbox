@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.textwidget.maker.data.WidgetConfig
+import com.textwidget.maker.ui.i18n.LocalAppStrings
 import com.textwidget.maker.widget.WidgetRenderer
 
 @Composable
@@ -43,6 +44,7 @@ fun WidgetPreviewSurface(
     modifier: Modifier = Modifier,
     height: Dp = 140.dp
 ) {
+    val strings = LocalAppStrings.current
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -97,7 +99,11 @@ fun WidgetPreviewSurface(
             ) {
                 Icon(
                     imageVector = if (isDarkTransparent) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                    contentDescription = if (isDarkTransparent) "切换浅色透明底" else "切换暗色透明底",
+                    contentDescription = if (isDarkTransparent) {
+                        strings.switchToLightTransparent
+                    } else {
+                        strings.switchToDarkTransparent
+                    },
                     modifier = Modifier.size(18.dp)
                 )
             }

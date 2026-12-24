@@ -26,9 +26,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.AddToHomeScreen
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
@@ -54,13 +54,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.textwidget.maker.R
+import com.textwidget.maker.ui.i18n.LocalAppStrings
 import kotlinx.coroutines.launch
+
+private const val GITHUB_AUTHOR = "epcellic"
+private const val GITHUB_URL = "https://github.com/epcellic"
 
 @Composable
 fun TutorialDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     val scope = rememberCoroutineScope()
     val pageCount = 4
     val pagerState = rememberPagerState(pageCount = { pageCount })
@@ -81,14 +86,13 @@ fun TutorialDialog(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Header with page counter & close button
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "使用指南 (${pagerState.currentPage + 1}/$pageCount)",
+                        text = strings.tutorialHeader(pagerState.currentPage + 1, pageCount),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Medium
@@ -99,13 +103,12 @@ fun TutorialDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "关闭",
+                            contentDescription = strings.closeCd,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                // Interactive Pager Content
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier
@@ -114,20 +117,22 @@ fun TutorialDialog(
                 ) { page ->
                     when (page) {
                         0 -> TutorialPermissionPage(
-                            onOpenPermissionSettings = { openAppPermissionSettings(context) }
+                            onOpenPermissionSettings = {
+                                openAppPermissionSettings(context, strings.tut1OpenSettingsFailed)
+                            }
                         )
                         1 -> TutorialCustomizePage()
                         2 -> TutorialDesktopPage()
                         else -> TutorialGitHubPage(
                             onCopyAuthor = {
                                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                cm.setPrimaryClip(ClipData.newPlainText("GitHub", "epcellc"))
-                                Toast.makeText(context, "已复制 epcellc", Toast.LENGTH_SHORT).show()
+                                cm.setPrimaryClip(ClipData.newPlainText("GitHub", GITHUB_AUTHOR))
+                                Toast.makeText(context, strings.copiedAuthorToast, Toast.LENGTH_SHORT).show()
                             },
                             onOpenGitHub = {
                                 runCatching {
                                     context.startActivity(
-                                        Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/epcellc"))
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL))
                                     )
                                 }
                             }
@@ -135,7 +140,6 @@ fun TutorialDialog(
                     }
                 }
 
-                // Page Indicator Dots
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
@@ -160,7 +164,6 @@ fun TutorialDialog(
                     }
                 }
 
-                // Bottom Pager Navigation
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -174,7 +177,7 @@ fun TutorialDialog(
                                 }
                             }
                         ) {
-                            Text("上一页")
+                            Text(strings.prevPage)
                         }
                     } else {
                         Spacer(Modifier.width(64.dp))
@@ -189,14 +192,14 @@ fun TutorialDialog(
                             },
                             shape = RoundedCornerShape(100)
                         ) {
-                            Text("下一页")
+                            Text(strings.nextPage)
                         }
                     } else {
                         Button(
                             onClick = onDismiss,
                             shape = RoundedCornerShape(100)
                         ) {
-                            Text("开始使用")
+                            Text(strings.startUsing)
                         }
                     }
                 }
@@ -209,6 +212,7 @@ fun TutorialDialog(
 private fun TutorialPermissionPage(
     onOpenPermissionSettings: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -232,14 +236,14 @@ private fun TutorialPermissionPage(
         }
 
         Text(
-            text = "第一步：建议先开启系统权限",
+            text = strings.tut1Title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center
         )
 
         Text(
-            text = "为了支持「自动向桌面发送组件」及点击桌面组件直达编辑，建议在系统应用权限中开启「创建桌面快捷方式 / 桌面微件」与「允许后台运行 / 自启动」。",
+            text = strings.tut1Body,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -257,13 +261,14 @@ private fun TutorialPermissionPage(
                 modifier = Modifier.size(18.dp)
             )
             Spacer(Modifier.width(8.dp))
-            Text("前往开启应用权限")
+            Text(strings.tut1Button)
         }
     }
 }
 
 @Composable
 private fun TutorialCustomizePage() {
+    val strings = LocalAppStrings.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -287,14 +292,14 @@ private fun TutorialCustomizePage() {
         }
 
         Text(
-            text = "第二步：自由定制文字与真实字体",
+            text = strings.tut2Title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center
         )
 
         Text(
-            text = "点击主页右下角「+」新建组件，自由命名并编辑文本。软件会自动扫描本机真实可用的系统字体（也支持导入本地 .ttf/.otf），新建时默认透明无底色，按需开启底色高亮、背景填充、圆角与透明度。",
+            text = strings.tut2Body,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -304,6 +309,7 @@ private fun TutorialCustomizePage() {
 
 @Composable
 private fun TutorialDesktopPage() {
+    val strings = LocalAppStrings.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -327,14 +333,14 @@ private fun TutorialDesktopPage() {
         }
 
         Text(
-            text = "第三步：一键上桌面，自由拖拽缩放",
+            text = strings.tut3Title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center
         )
 
         Text(
-            text = "点击「发送到桌面」即可默认以 2×4 尺寸放置到桌面；长按组件边框可自由拖拽决定占用位置与大小。以后在桌面轻点组件，即可直接跳转回该组件的配置页面。",
+            text = strings.tut3Body,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -347,6 +353,7 @@ private fun TutorialGitHubPage(
     onCopyAuthor: () -> Unit,
     onOpenGitHub: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -356,7 +363,6 @@ private fun TutorialGitHubPage(
     ) {
         Spacer(Modifier.height(14.dp))
 
-        // Crisp GitHub Vector Logo
         Icon(
             painter = painterResource(id = R.drawable.ic_github_mark),
             contentDescription = "GitHub",
@@ -374,7 +380,6 @@ private fun TutorialGitHubPage(
 
         Spacer(Modifier.height(18.dp))
 
-        // Google-style pill search bar containing "epcellc"
         Surface(
             shape = RoundedCornerShape(100),
             color = MaterialTheme.colorScheme.surface,
@@ -408,7 +413,7 @@ private fun TutorialGitHubPage(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = "epcellc",
+                        text = GITHUB_AUTHOR,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface
@@ -422,7 +427,7 @@ private fun TutorialGitHubPage(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = "复制",
+                            contentDescription = strings.copyCd,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
@@ -432,8 +437,8 @@ private fun TutorialGitHubPage(
                         modifier = Modifier.size(34.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.OpenInNew,
-                            contentDescription = "打开 GitHub",
+                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = strings.openGithubCd,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -444,7 +449,7 @@ private fun TutorialGitHubPage(
     }
 }
 
-private fun openAppPermissionSettings(context: Context) {
+private fun openAppPermissionSettings(context: Context, errorText: String) {
     runCatching {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.fromParts("package", context.packageName, null)
@@ -452,6 +457,6 @@ private fun openAppPermissionSettings(context: Context) {
         }
         context.startActivity(intent)
     }.onFailure {
-        Toast.makeText(context, "无法打开系统权限设置页", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, errorText, Toast.LENGTH_SHORT).show()
     }
 }

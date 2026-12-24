@@ -26,7 +26,7 @@ A minimal, ad-free Android home screen text widget maker built with **Jetpack Co
 
 ## Features
 
-- **Minimal Single-Page UI**: Opens straight to your widget list; tap `+` to create, tap any card or home-screen widget to edit, and tap `?` for a quick interactive guide with permission shortcut.
+- **Minimal Single-Page UI**: Opens straight to your widget list; tap `+` to create, tap any card or home-screen widget to edit; tap `?` for an interactive guide with permission shortcut, and tap `A` to switch between **简体中文 / 繁體中文 / English / 日本語**.
 - **Real System & Custom Fonts**: Automatically scans readable system fonts on the device and supports importing local `.ttf` / `.otf` files.
 - **Full Styling Control**: Text, size (`10–72sp`), 9-way alignment, bold/italic/underline/strikethrough, color & custom RGB/Hex picker, highlight, card fill, square-to-rounded corners, opacity, and padding (transparent by default).
 - **Transparent Live Preview**: Pure checkerboard preview with a single light/dark toggle icon.
@@ -45,7 +45,7 @@ A minimal, ad-free Android home screen text widget maker built with **Jetpack Co
 
 ## Package & Dependencies
 
-- **Package**: `com.textwidget.maker` · `v1.0.0` (`versionCode = 1`)
+- **Package**: `com.textwidget.maker` · `v1.1.0` (`versionCode = 2`)
 - `androidx.compose:compose-bom`: `2025.05.00` (`material3`, `material-icons-extended`)
 - `androidx.activity:activity-compose`: `1.10.1`
 - `androidx.core:core-ktx`: `1.16.0`
@@ -54,7 +54,7 @@ A minimal, ad-free Android home screen text widget maker built with **Jetpack Co
 
 ## Download & Build
 
-- **Download**: Get `Desktxtbox-v1.0.0.apk` from [Releases](https://github.com/epcellic/Desktxtbox/releases).
+- **Download**: Get the latest `.apk` from [Releases](https://github.com/epcellic/Desktxtbox/releases).
 - **Build from Source**:
 
 ```bash

@@ -60,6 +60,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
@@ -90,10 +92,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.textwidget.maker.data.HorizontalAlign
 import com.textwidget.maker.data.ScannedFont
 import com.textwidget.maker.data.SystemFontScanner
@@ -105,6 +110,8 @@ import com.textwidget.maker.ui.components.HighlightColorPresets
 import com.textwidget.maker.ui.components.TextColorPresets
 import com.textwidget.maker.ui.components.TutorialDialog
 import com.textwidget.maker.ui.components.WidgetPreviewSurface
+import com.textwidget.maker.ui.i18n.AppLanguage
+import com.textwidget.maker.ui.i18n.LocalAppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -115,6 +122,8 @@ fun WidgetMakerScreen(
     bindingCounts: Map<String, Int>,
     editingConfig: WidgetConfig?,
     isConfigureMode: Boolean,
+    currentLanguage: AppLanguage,
+    onSelectLanguage: (AppLanguage) -> Unit,
     onCreateNew: () -> Unit,
     onOpenEditor: (WidgetConfig) -> Unit,
     onCloseEditor: () -> Unit,
@@ -150,6 +159,8 @@ fun WidgetMakerScreen(
                 configs = configs,
                 bindingCounts = bindingCounts,
                 isConfigureMode = isConfigureMode,
+                currentLanguage = currentLanguage,
+                onSelectLanguage = onSelectLanguage,
                 onCreateNew = onCreateNew,
                 onOpenEditor = onOpenEditor,
                 onDeleteConfig = onDeleteConfig,
@@ -177,14 +188,18 @@ private fun WidgetListContent(
     configs: List<WidgetConfig>,
     bindingCounts: Map<String, Int>,
     isConfigureMode: Boolean,
+    currentLanguage: AppLanguage,
+    onSelectLanguage: (AppLanguage) -> Unit,
     onCreateNew: () -> Unit,
     onOpenEditor: (WidgetConfig) -> Unit,
     onDeleteConfig: (WidgetConfig) -> Unit,
     onPinToDesktop: (WidgetConfig) -> Unit,
     onSelectForConfigure: (WidgetConfig) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var pendingDelete by remember { mutableStateOf<WidgetConfig?>(null) }
     var showTutorial by remember { mutableStateOf(false) }
+    var showLanguageMenu by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -192,16 +207,69 @@ private fun WidgetListContent(
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = if (isConfigureMode) "选择或新建 Desktxtbox 组件" else "Desktxtbox",
-                        fontWeight = FontWeight.SemiBold
+                        text = if (isConfigureMode) strings.configureTitle else strings.appTitle,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 actions = {
                     IconButton(onClick = { showTutorial = true }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
-                            contentDescription = "使用教程"
+                            contentDescription = strings.helpCd
                         )
+                    }
+                    Box {
+                        IconButton(
+                            onClick = { showLanguageMenu = true },
+                            modifier = Modifier.semantics {
+                                contentDescription = strings.languageCd
+                            }
+                        ) {
+                            Text(
+                                text = "A",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showLanguageMenu,
+                            onDismissRequest = { showLanguageMenu = false },
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            AppLanguage.entries.forEach { lang ->
+                                val selected = lang == currentLanguage
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = lang.nativeLabel,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            }
+                                        )
+                                    },
+                                    trailingIcon = if (selected) {
+                                        {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Check,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    } else null,
+                                    onClick = {
+                                        showLanguageMenu = false
+                                        onSelectLanguage(lang)
+                                    }
+                                )
+                            }
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -213,7 +281,7 @@ private fun WidgetListContent(
             ExtendedFloatingActionButton(
                 onClick = onCreateNew,
                 icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text("新建组件") },
+                text = { Text(strings.newWidgetFab) },
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             )
@@ -246,12 +314,12 @@ private fun WidgetListContent(
                         }
                     }
                     Text(
-                        text = "还没有文字组件",
+                        text = strings.emptyTitle,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "点击右下角「新建组件」开始创作，点击右上角「?」可查看使用指引。",
+                        text = strings.emptySubtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -273,7 +341,7 @@ private fun WidgetListContent(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "点击下方任意组件即可直接放置到当前桌面位置，或点击右下角「新建组件」。",
+                                text = strings.configureBanner,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.padding(14.dp)
@@ -307,8 +375,8 @@ private fun WidgetListContent(
     pendingDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("删除组件") },
-            text = { Text("确定要删除「${target.name}」吗？") },
+            title = { Text(strings.deleteDialogTitle) },
+            text = { Text(strings.deleteDialogMessage(target.name)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -316,12 +384,12 @@ private fun WidgetListContent(
                         pendingDelete = null
                     }
                 ) {
-                    Text("删除", color = MaterialTheme.colorScheme.error)
+                    Text(strings.deleteConfirm, color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDelete = null }) {
-                    Text("取消")
+                    Text(strings.cancel)
                 }
             }
         )
@@ -338,6 +406,7 @@ private fun WidgetListItemCard(
     onPin: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val systemDark = isSystemInDarkTheme()
 
     Card(
@@ -364,7 +433,7 @@ private fun WidgetListItemCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = config.name.ifBlank { "未命名组件" },
+                        text = config.name.ifBlank { strings.unnamedWidget },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -376,7 +445,7 @@ private fun WidgetListItemCard(
                             color = MaterialTheme.colorScheme.primaryContainer
                         ) {
                             Text(
-                                text = "桌面 ×$pinCount",
+                                text = strings.desktopBadge(pinCount),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -387,21 +456,21 @@ private fun WidgetListItemCard(
 
                 if (isConfigureMode) {
                     IconButton(onClick = onEdit) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "编辑")
+                        Icon(Icons.Rounded.Edit, contentDescription = strings.editCd)
                     }
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         FilledTonalIconButton(onClick = onPin) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.AddToHomeScreen,
-                                contentDescription = "发送到桌面",
+                                contentDescription = strings.pinToDesktop,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
                         IconButton(onClick = onDelete) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = "删除",
+                                contentDescription = strings.deleteCd,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -432,6 +501,7 @@ private fun WidgetEditorContent(
     onImportFont: (Uri) -> Pair<String, String>?
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     val systemDark = isSystemInDarkTheme()
     var draft by remember(initialConfig.id) { mutableStateOf(initialConfig) }
     var isDarkPreview by remember { mutableStateOf(systemDark) }
@@ -446,9 +516,9 @@ private fun WidgetEditorContent(
                     fontPath = imported.first,
                     fontLabel = imported.second
                 )
-                Toast.makeText(context, "已导入字体：${imported.second}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, strings.fontImportedToast(imported.second), Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(context, "字体文件无法读取，请选择有效的 .ttf 或 .otf 字体", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, strings.fontImportFailedToast, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -464,12 +534,12 @@ private fun WidgetEditorContent(
             TopAppBar(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = strings.backCd)
                     }
                 },
                 title = {
                     Text(
-                        text = draft.name.ifBlank { "编辑组件" },
+                        text = draft.name.ifBlank { strings.editWidgetTitle },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         fontWeight = FontWeight.Medium
@@ -480,13 +550,13 @@ private fun WidgetEditorContent(
                         IconButton(onClick = { onSaveAndPin(draft) }) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.AddToHomeScreen,
-                                contentDescription = "发送到桌面"
+                                contentDescription = strings.pinToDesktop
                             )
                         }
                     }
                     TextButton(onClick = { onSave(draft) }) {
                         Text(
-                            text = if (isConfigureMode) "应用到桌面" else "保存",
+                            text = if (isConfigureMode) strings.applyToDesktop else strings.save,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -520,7 +590,7 @@ private fun WidgetEditorContent(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
-                            Text("发送到桌面")
+                            Text(strings.pinToDesktop, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     Button(
@@ -534,7 +604,11 @@ private fun WidgetEditorContent(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(if (isConfigureMode) "完成并放置" else "保存并更新")
+                        Text(
+                            text = if (isConfigureMode) strings.finishAndPlace else strings.saveAndUpdate,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -546,7 +620,6 @@ private fun WidgetEditorContent(
                 .padding(innerPadding)
                 .imePadding()
         ) {
-            // Pure transparent preview with only an icon toggle for light/dark transparent backdrop
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -562,7 +635,6 @@ private fun WidgetEditorContent(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
-            // Scrollable Controls
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -570,13 +642,12 @@ private fun WidgetEditorContent(
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // 1. Name & Text
-                EditorSectionCard(title = "名称与文本") {
+                EditorSectionCard(title = strings.sectionNameAndText) {
                     OutlinedTextField(
                         value = draft.name,
                         onValueChange = { draft = draft.copy(name = it) },
-                        label = { Text("组件名称") },
-                        placeholder = { Text("例如：今日座右铭") },
+                        label = { Text(strings.fieldWidgetName) },
+                        placeholder = { Text(strings.fieldWidgetNamePlaceholder) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -584,8 +655,8 @@ private fun WidgetEditorContent(
                     OutlinedTextField(
                         value = draft.text,
                         onValueChange = { draft = draft.copy(text = it) },
-                        label = { Text("显示文本") },
-                        placeholder = { Text("输入要显示在桌面上的文字，支持换行") },
+                        label = { Text(strings.fieldDisplayText) },
+                        placeholder = { Text(strings.fieldDisplayTextPlaceholder) },
                         minLines = 2,
                         maxLines = 6,
                         shape = RoundedCornerShape(14.dp),
@@ -593,8 +664,7 @@ private fun WidgetEditorContent(
                     )
                 }
 
-                // 2. Real Scanned System Fonts & Size
-                EditorSectionCard(title = "字体与字号") {
+                EditorSectionCard(title = strings.sectionFontAndSize) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -605,9 +675,9 @@ private fun WidgetEditorContent(
                         FilterChip(
                             selected = draft.fontPath == null,
                             onClick = {
-                                draft = draft.copy(fontPath = null, fontLabel = "系统默认")
+                                draft = draft.copy(fontPath = null, fontLabel = strings.systemDefaultFont)
                             },
-                            label = { Text("系统默认") }
+                            label = { Text(strings.systemDefaultFont) }
                         )
 
                         if (isImportedFontSelected) {
@@ -656,7 +726,7 @@ private fun WidgetEditorContent(
 
                         if (!fontsLoaded) {
                             Text(
-                                text = "扫描系统字体中…",
+                                text = strings.scanningFonts,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 4.dp)
@@ -673,12 +743,12 @@ private fun WidgetEditorContent(
                                     modifier = Modifier.size(16.dp)
                                 )
                             },
-                            label = { Text("导入字体") }
+                            label = { Text(strings.importFont) }
                         )
                     }
 
                     LabeledSlider(
-                        label = "字号大小",
+                        label = strings.fontSizeLabel,
                         valueText = "${draft.fontSizeSp.roundToInt()} sp",
                         value = draft.fontSizeSp,
                         valueRange = 10f..72f,
@@ -686,63 +756,62 @@ private fun WidgetEditorContent(
                     )
                 }
 
-                // 3. Alignment & Font Style
-                EditorSectionCard(title = "居中对齐与字体姿态") {
+                EditorSectionCard(title = strings.sectionAlignAndStyle) {
                     Text(
-                        text = "水平对齐",
+                        text = strings.horizontalAlignLabel,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         val hItems = listOf(
-                            HorizontalAlign.START to Icons.AutoMirrored.Rounded.FormatAlignLeft,
-                            HorizontalAlign.CENTER to Icons.Rounded.FormatAlignCenter,
-                            HorizontalAlign.END to Icons.AutoMirrored.Rounded.FormatAlignRight
+                            Triple(HorizontalAlign.START, Icons.AutoMirrored.Rounded.FormatAlignLeft, strings.alignLeft),
+                            Triple(HorizontalAlign.CENTER, Icons.Rounded.FormatAlignCenter, strings.alignCenterH),
+                            Triple(HorizontalAlign.END, Icons.AutoMirrored.Rounded.FormatAlignRight, strings.alignRight)
                         )
-                        hItems.forEachIndexed { index, (align, icon) ->
+                        hItems.forEachIndexed { index, (align, icon, label) ->
                             SegmentedButton(
                                 selected = draft.horizontalAlign == align,
                                 onClick = { draft = draft.copy(horizontalAlign = align) },
                                 shape = SegmentedButtonDefaults.itemShape(index, hItems.size),
                                 icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                                label = { Text(align.label) }
+                                label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             )
                         }
                     }
 
                     Text(
-                        text = "垂直对齐",
+                        text = strings.verticalAlignLabel,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         val vItems = listOf(
-                            VerticalAlign.TOP to Icons.Rounded.VerticalAlignTop,
-                            VerticalAlign.CENTER to Icons.Rounded.VerticalAlignCenter,
-                            VerticalAlign.BOTTOM to Icons.Rounded.VerticalAlignBottom
+                            Triple(VerticalAlign.TOP, Icons.Rounded.VerticalAlignTop, strings.alignTop),
+                            Triple(VerticalAlign.CENTER, Icons.Rounded.VerticalAlignCenter, strings.alignCenterV),
+                            Triple(VerticalAlign.BOTTOM, Icons.Rounded.VerticalAlignBottom, strings.alignBottom)
                         )
-                        vItems.forEachIndexed { index, (align, icon) ->
+                        vItems.forEachIndexed { index, (align, icon, label) ->
                             SegmentedButton(
                                 selected = draft.verticalAlign == align,
                                 onClick = { draft = draft.copy(verticalAlign = align) },
                                 shape = SegmentedButtonDefaults.itemShape(index, vItems.size),
                                 icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                                label = { Text(align.label) }
+                                label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             )
                         }
                     }
 
                     Text(
-                        text = "字体姿态",
+                        text = strings.fontStyleLabel,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     MultiChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         val styles = listOf(
-                            Triple("加粗", Icons.Rounded.FormatBold, draft.isBold),
-                            Triple("斜体", Icons.Rounded.FormatItalic, draft.isItalic),
-                            Triple("下划线", Icons.Rounded.FormatUnderlined, draft.isUnderline),
-                            Triple("删除线", Icons.Rounded.FormatStrikethrough, draft.isStrikethrough)
+                            Triple(strings.styleBold, Icons.Rounded.FormatBold, draft.isBold),
+                            Triple(strings.styleItalic, Icons.Rounded.FormatItalic, draft.isItalic),
+                            Triple(strings.styleUnderline, Icons.Rounded.FormatUnderlined, draft.isUnderline),
+                            Triple(strings.styleStrikethrough, Icons.Rounded.FormatStrikethrough, draft.isStrikethrough)
                         )
                         styles.forEachIndexed { index, (label, icon, checked) ->
                             SegmentedButton(
@@ -757,16 +826,15 @@ private fun WidgetEditorContent(
                                 },
                                 shape = SegmentedButtonDefaults.itemShape(index, styles.size),
                                 icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                                label = { Text(label, maxLines = 1) }
+                                label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             )
                         }
                     }
                 }
 
-                // 4. Text Color & Highlight
-                EditorSectionCard(title = "文字颜色与底色高亮") {
+                EditorSectionCard(title = strings.sectionColorAndHighlight) {
                     Text(
-                        text = "文字颜色",
+                        text = strings.textColorLabel,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -779,7 +847,7 @@ private fun WidgetEditorContent(
 
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "底色高亮",
+                        text = strings.highlightColorLabel,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -787,13 +855,13 @@ private fun WidgetEditorContent(
                         selectedColor = draft.highlightColor,
                         presets = HighlightColorPresets,
                         allowNone = true,
-                        noneLabel = "无高亮",
+                        noneLabel = strings.noHighlight,
                         onColorSelected = { draft = draft.copy(highlightColor = it) }
                     )
 
                     if (draft.highlightColor != 0) {
                         LabeledSlider(
-                            label = "高亮不透明度",
+                            label = strings.highlightAlphaLabel,
                             valueText = "${(draft.highlightAlpha * 100).roundToInt()}%",
                             value = draft.highlightAlpha,
                             valueRange = 0.1f..1f,
@@ -802,10 +870,9 @@ private fun WidgetEditorContent(
                     }
                 }
 
-                // 5. Card Fill, Corner Radius, Opacity & Padding
-                EditorSectionCard(title = "背景填充、圆角与透明度") {
+                EditorSectionCard(title = strings.sectionFillCornerAlpha) {
                     Text(
-                        text = "填充背景色",
+                        text = strings.fillColorLabel,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -813,13 +880,13 @@ private fun WidgetEditorContent(
                         selectedColor = draft.backgroundColor,
                         presets = BackgroundColorPresets,
                         allowNone = true,
-                        noneLabel = "无填充",
+                        noneLabel = strings.noFill,
                         onColorSelected = { draft = draft.copy(backgroundColor = it) }
                     )
 
                     if (draft.backgroundColor != 0) {
                         LabeledSlider(
-                            label = "背景不透明度",
+                            label = strings.fillAlphaLabel,
                             valueText = "${(draft.backgroundAlpha * 100).roundToInt()}%",
                             value = draft.backgroundAlpha,
                             valueRange = 0f..1f,
@@ -827,7 +894,7 @@ private fun WidgetEditorContent(
                         )
 
                         Text(
-                            text = "圆角 / 直角",
+                            text = strings.cornerStyleLabel,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -838,11 +905,11 @@ private fun WidgetEditorContent(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             val cornerPresets = listOf(
-                                "直角" to 0f,
-                                "微圆角" to 8f,
-                                "标准" to 16f,
-                                "大圆角" to 28f,
-                                "胶囊" to 44f
+                                strings.cornerSquare to 0f,
+                                strings.cornerSlight to 8f,
+                                strings.cornerStandard to 16f,
+                                strings.cornerLarge to 28f,
+                                strings.cornerPill to 44f
                             )
                             cornerPresets.forEach { (label, dpVal) ->
                                 FilterChip(
@@ -854,8 +921,12 @@ private fun WidgetEditorContent(
                         }
 
                         LabeledSlider(
-                            label = "圆角半径",
-                            valueText = if (draft.cornerRadiusDp < 0.5f) "直角 (0 dp)" else "${draft.cornerRadiusDp.roundToInt()} dp",
+                            label = strings.cornerRadiusLabel,
+                            valueText = if (draft.cornerRadiusDp < 0.5f) {
+                                strings.cornerSquareValue
+                            } else {
+                                "${draft.cornerRadiusDp.roundToInt()} dp"
+                            },
                             value = draft.cornerRadiusDp,
                             valueRange = 0f..48f,
                             onValueChange = { draft = draft.copy(cornerRadiusDp = it) }
@@ -863,7 +934,7 @@ private fun WidgetEditorContent(
                     }
 
                     LabeledSlider(
-                        label = "整体透明度",
+                        label = strings.overallAlphaLabel,
                         valueText = "${(draft.overallAlpha * 100).roundToInt()}%",
                         value = draft.overallAlpha,
                         valueRange = 0.1f..1f,
@@ -871,7 +942,7 @@ private fun WidgetEditorContent(
                     )
 
                     LabeledSlider(
-                        label = "内边距",
+                        label = strings.paddingLabel,
                         valueText = "${draft.paddingDp.roundToInt()} dp",
                         value = draft.paddingDp,
                         valueRange = 0f..32f,
